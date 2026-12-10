@@ -2,11 +2,12 @@
 
 ## 2026-12-10
 
-- **El daemon es el único almacén.** Las 9 curvas (3 modos × 3 papeles) viven en su configuración con el prefijo `panel-`; el modo activo es el que referencian los grupos. La extensión no guarda estado propio.
+- **El daemon es el único almacén.** Las 12 curvas (4 modos × 3 papeles) viven en su configuración con el prefijo `panel-`; el modo activo es el que referencian los grupos. La extensión no guarda estado propio.
 - **El menú solo habla con el socket, y solo mientras está abierto.** Nada de `nvidia-smi` dentro de `gnome-shell`: sondearlo ya causó microcortes del ratón.
 - **La mayor de CPU y GPU se calcula con un comando** que ejecuta el daemon como fuente de temperatura. Falla a propósito si falta una lectura.
 - **La interpolación la hace el daemon;** el editor solo guarda puntos.
 - **La líquida se configura en `aio`, los packs en `fans`.** El daemon mueve la líquida a `aio` al arrancar; escribirla en `fans` dejaba dos órdenes a la vez. El % de bomba allí es sobre 800–3600 RPM.
 - **La líquida con descriptor cortado se arregla con un reinicio USB antes del daemon** (`reset-aio.py`). Su firmware alterna entre anunciar 62 bytes y 59; con 59 el kernel no crea `hidraw`. Se descartó `hid_backend: rusb`: abría el dispositivo, pero en ese estado no respondía.
 - **Mínimos fijos: 30 % en ventiladores y 60 % en bomba.** El editor no deja bajar de ahí y toda escritura vuelve a sanear las curvas antes de enviarlas.
-- **El indicador de la barra lee el modo del archivo `~/.config/lianli/config.json`,** vigilado con `Gio.FileMonitor`. El daemon no avisa de cambios y así no se le sondea; la excepción a «solo el socket» es de lectura. Tres barras (1, 2 o 3 encendidas), ocultas si la configuración no es un modo.
+- **El indicador de la barra lee el modo del archivo `~/.config/lianli/config.json`,** vigilado con `Gio.FileMonitor`. El daemon no avisa de cambios y así no se le sondea; la excepción a «solo el socket» es de lectura. Tres barras (1, 2 o 3 encendidas; las tres en gris en «Por defecto»), ocultas si la configuración no es un modo.
+- **«Por defecto» es un cuarto juego de curvas, no `__mb_sync__`.** El daemon admite que packs y bomba sigan el PWM de la placa, pero aquí paraba los packs (0 RPM) y dejaba la bomba por debajo del 60 %. Sus curvas imitan lo medido antes de instalar nada y se editan como las demás.

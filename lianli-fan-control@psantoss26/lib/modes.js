@@ -1,8 +1,8 @@
 // Modos y su traducción a la configuración del daemon. El daemon es el único
-// almacén: guarda las 9 curvas y el modo activo es el que referencian los grupos.
+// almacén: guarda las 12 curvas y el modo activo es el que referencian los grupos.
 import {sanitizeCurve} from './curves.js';
 
-export const MODES = ['silent', 'balanced', 'performance'];
+export const MODES = ['silent', 'balanced', 'performance', 'default'];
 export const ROLES = ['packs', 'aioFan', 'pump'];
 
 export const DEFAULTS = {
@@ -20,6 +20,13 @@ export const DEFAULTS = {
         packs: [[40, 50], [55, 65], [65, 80], [72, 100]],
         aioFan: [[28, 50], [34, 70], [40, 100]],
         pump: [[30, 85], [36, 100]],
+    },
+    // Imita lo medido en Ubuntu antes de instalar nada: packs ~1560 RPM, ventilador de
+    // la líquida ~1500, bomba ~3000. Casi planas, pero suben al 100 % si se calienta.
+    default: {
+        packs: [[40, 78], [80, 78], [88, 100]],
+        aioFan: [[30, 60], [45, 60], [50, 100]],
+        pump: [[30, 80], [45, 80], [50, 100]],
     },
 };
 

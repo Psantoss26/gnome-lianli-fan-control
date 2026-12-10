@@ -9,6 +9,7 @@ Con el código de la extensión contra el daemon real, y dejando la configuraci�
 | Prueba | Resultado |
 |---|---|
 | Silencioso → Equilibrado → Rendimiento | ventilador de la líquida 1140 → 1440 → 2100 RPM; bomba 2850 → 3180 → 3600 |
+| Por defecto (líquido ~33 °C) | packs 1550, ventilador de la líquida 1500, bomba 3060 RPM |
 | Guardar la bomba con un punto al 10 % | llega como 60 % |
 | Reiniciar el daemon | se mantienen la curva guardada y el modo |
 | Arrastrar un punto del editor | se mueve y no baja del mínimo (señales del gesto simuladas, sin ratón) |

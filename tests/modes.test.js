@@ -125,3 +125,23 @@ test('el modo se lee de la configuración sin preguntar los dispositivos', () =>
     mixed.fans.speeds[1].speeds = [120, 120, 120, 120];
     assert.equal(configuredMode(mixed), null);
 });
+
+test('modo por defecto: curvas casi planas como antes de instalar, con sus mínimos', () => {
+    assert.ok(MODES.includes('default'));
+    const config = applyMode(applyMode(base(), devices, 'performance'), devices, 'default');
+    assert.deepEqual(readCurves(config).default, DEFAULTS.default);
+    const speeds = Object.fromEntries(config.fans.speeds.map(g => [g.device_id, g.speeds]));
+    assert.deepEqual(speeds['wireless:a'], Array(4).fill(curveName('default', 'packs')));
+    assert.equal(config.aio['hid:aio'].pump_speed, curveName('default', 'pump'));
+    assert.equal(activeMode(config, devices), 'default');
+    assert.equal(configuredMode(config), 'default');
+    assert.equal(activeMode(applyMode(config, devices, 'silent'), devices), 'silent');
+});
+
+test('una configuración sin curvas del modo por defecto lo aplica con las de serie', () => {
+    const old = applyMode(base(), devices, 'balanced');
+    old.fan_curves = old.fan_curves.filter(c => !c.name.startsWith('panel-default-'));
+    const next = applyMode(old, devices, 'default');
+    assert.deepEqual(readCurves(next).default, DEFAULTS.default);
+    assert.equal(next.fan_curves.length, MODES.length * ROLES.length);
+});

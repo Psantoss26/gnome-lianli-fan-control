@@ -13,7 +13,10 @@ import {daemon} from './lib/gio.js';
 import {MODES, applyMode, activeMode, configuredMode} from './lib/modes.js';
 import {summarize} from './lib/status.js';
 
-const MODE_LABELS = {silent: 'Silencioso', balanced: 'Equilibrado', performance: 'Rendimiento'};
+const MODE_LABELS = {
+    silent: 'Silencioso', balanced: 'Equilibrado', performance: 'Rendimiento',
+    default: 'Por defecto',
+};
 const REFRESH_SECONDS = 2;
 
 const Indicator = GObject.registerClass(
@@ -36,8 +39,10 @@ class Indicator extends PanelMenu.Button {
             style_class: 'system-status-icon',
             style: 'margin-right: 0; padding-right: 0;',
         }));
-        // Barras de nivel: 1, 2 o 3 encendidas; ocultas si la configuración no es un modo.
-        this._levels = new Map(MODES.map((mode, i) => [mode, icon(`level-${i + 1}`)]));
+        // Barras de nivel: 1, 2 o 3 encendidas, las tres en gris en «Por defecto» y
+        // ocultas si la configuración no es un modo.
+        const LEVELS = {silent: 1, balanced: 2, performance: 3, default: 0};
+        this._levels = new Map(MODES.map(mode => [mode, icon(`level-${LEVELS[mode]}`)]));
         this._level = new St.Icon({
             style_class: 'system-status-icon',
             style: 'margin-left: 0; padding-left: 0;',

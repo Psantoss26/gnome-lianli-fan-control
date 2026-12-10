@@ -11,6 +11,7 @@ const MODE_PAGES = {
     silent: ['Silencioso', 'audio-volume-muted-symbolic'],
     balanced: ['Equilibrado', 'power-profile-balanced-symbolic'],
     performance: ['Rendimiento', 'power-profile-performance-symbolic'],
+    default: ['Por defecto', 'emblem-system-symbolic'],
 };
 const ROLE_GROUPS = {
     packs: ['Packs de ventiladores', 'Siguen la mayor temperatura entre CPU y GPU', [20, 95]],
