@@ -8,3 +8,4 @@
 - **La interpolación la hace el daemon;** el editor solo guarda puntos.
 - **La líquida se configura en `aio`, los packs en `fans`.** El daemon mueve la líquida a `aio` al arrancar; escribirla en `fans` dejaba dos órdenes a la vez. El % de bomba allí es sobre 800–3600 RPM.
 - **La líquida con descriptor cortado se arregla con un reinicio USB antes del daemon** (`reset-aio.py`). Su firmware alterna entre anunciar 62 bytes y 59; con 59 el kernel no crea `hidraw`. Se descartó `hid_backend: rusb`: abría el dispositivo, pero en ese estado no respondía.
+- **Mínimos fijos: 30 % en ventiladores y 60 % en bomba.** El editor no deja bajar de ahí y toda escritura vuelve a sanear las curvas antes de enviarlas.
