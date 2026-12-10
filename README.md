@@ -5,6 +5,7 @@ Usa el servicio `lianli-daemon`, que es quien mueve el hardware.
 
 ## Qué hace
 
+- Junto al icono, tres barras que indican el modo activo (1 Silencioso, 2 Equilibrado, 3 Rendimiento), al día aunque el menú esté cerrado.
 - Menú con las temperaturas de CPU, GPU y líquido, y las RPM de cada pack, del ventilador de la líquida y de la bomba.
 - Tres modos: Silencioso, Equilibrado y Rendimiento.
 - Editor de curvas (Ajustes de la extensión): arrastra los puntos y pulsa «Guardar».

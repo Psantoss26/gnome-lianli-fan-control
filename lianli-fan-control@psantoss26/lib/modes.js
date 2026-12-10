@@ -124,3 +124,12 @@ export function activeMode(config, devices) {
         liquid?.pump_speed === curveName(mode, 'pump')
     ) ?? null;
 }
+
+// El modo según solo la configuración (el archivo del daemon), sin pedirle nada:
+// sus grupos de `fans` se toman como los packs y los de `aio`, como la líquida.
+export function configuredMode(config) {
+    return activeMode(config, [
+        ...(config.fans?.speeds ?? []).map(g => ({device_id: g.device_id, has_fan: true})),
+        ...Object.keys(config.aio ?? {}).map(id => ({device_id: id, has_pump: true})),
+    ]);
+}

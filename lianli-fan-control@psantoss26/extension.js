@@ -10,7 +10,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {daemon} from './lib/gio.js';
-import {MODES, applyMode, activeMode} from './lib/modes.js';
+import {MODES, applyMode, activeMode, configuredMode} from './lib/modes.js';
 import {summarize} from './lib/status.js';
 
 const MODE_LABELS = {silent: 'Silencioso', balanced: 'Equilibrado', performance: 'Rendimiento'};
@@ -26,12 +26,25 @@ class Indicator extends PanelMenu.Button {
         this.connect('destroy', () => {
             this._alive = false;
             this._stop();
+            this._monitor?.cancel();
         });
 
-        this.add_child(new St.Icon({
-            gicon: Gio.icon_new_for_string(`${extension.path}/icons/fan-symbolic.svg`),
+        const icon = name => Gio.icon_new_for_string(`${extension.path}/icons/${name}-symbolic.svg`);
+        const box = new St.BoxLayout({style_class: 'panel-status-indicators-box'});
+        box.add_child(new St.Icon({
+            gicon: icon('fan'),
             style_class: 'system-status-icon',
+            style: 'margin-right: 0; padding-right: 0;',
         }));
+        // Barras de nivel: 1, 2 o 3 encendidas; ocultas si la configuración no es un modo.
+        this._levels = new Map(MODES.map((mode, i) => [mode, icon(`level-${i + 1}`)]));
+        this._level = new St.Icon({
+            style_class: 'system-status-icon',
+            style: 'margin-left: 0; padding-left: 0;',
+            visible: false,
+        });
+        box.add_child(this._level);
+        this.add_child(box);
 
         this._temps = new PopupMenu.PopupMenuSection();
         this._fans = new PopupMenu.PopupMenuSection();
@@ -56,6 +69,13 @@ class Indicator extends PanelMenu.Button {
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         this.menu.addAction('Editar curvas…', () => extension.openPreferences());
 
+        // Con el menú cerrado, el modo sale del archivo del daemon, solo cuando cambia.
+        this._config = Gio.File.new_for_path(
+            `${GLib.get_user_config_dir()}/lianli/config.json`);
+        this._monitor = this._config.monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, null);
+        this._monitor.connect('changed', () => this._readMode());
+        this._readMode();
+
         // Solo se consulta al daemon mientras el menú está abierto.
         this.menu.connect('open-state-changed', (_menu, open) => {
             this._stop();
@@ -73,6 +93,20 @@ class Indicator extends PanelMenu.Button {
         if (this._timer)
             GLib.Source.remove(this._timer);
         this._timer = 0;
+    }
+
+    _readMode() {
+        this._config.load_contents_async(null, (file, result) => {
+            try {
+                const [, bytes] = file.load_contents_finish(result);
+                const config = JSON.parse(new TextDecoder().decode(bytes));
+                if (this._alive)
+                    this._showMode(configuredMode(config));
+            } catch (e) {
+                // A medio escribir o sin archivo: se queda lo que había.
+                console.debug(`[lianli-fan-control] ${e.message}`);
+            }
+        });
     }
 
     _row(section, label, value) {
@@ -143,6 +177,9 @@ class Indicator extends PanelMenu.Button {
     }
 
     _showMode(active) {
+        this._level.visible = Boolean(active);
+        if (active)
+            this._level.gicon = this._levels.get(active);
         for (const [mode, item] of this._modes) {
             item.setOrnament(mode === active
                 ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.NONE);

@@ -9,3 +9,4 @@
 - **La líquida se configura en `aio`, los packs en `fans`.** El daemon mueve la líquida a `aio` al arrancar; escribirla en `fans` dejaba dos órdenes a la vez. El % de bomba allí es sobre 800–3600 RPM.
 - **La líquida con descriptor cortado se arregla con un reinicio USB antes del daemon** (`reset-aio.py`). Su firmware alterna entre anunciar 62 bytes y 59; con 59 el kernel no crea `hidraw`. Se descartó `hid_backend: rusb`: abría el dispositivo, pero en ese estado no respondía.
 - **Mínimos fijos: 30 % en ventiladores y 60 % en bomba.** El editor no deja bajar de ahí y toda escritura vuelve a sanear las curvas antes de enviarlas.
+- **El indicador de la barra lee el modo del archivo `~/.config/lianli/config.json`,** vigilado con `Gio.FileMonitor`. El daemon no avisa de cambios y así no se le sondea; la excepción a «solo el socket» es de lectura. Tres barras (1, 2 o 3 encendidas), ocultas si la configuración no es un modo.

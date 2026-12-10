@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {MIN_DUTY, sanitizeCurve} from '../lianli-fan-control@psantoss26/lib/curves.js';
 import {MODES, ROLES, DEFAULTS, curveName, findTargets, readCurves, writeCurves,
-    applyMode, activeMode, maxTempCommand} from '../lianli-fan-control@psantoss26/lib/modes.js';
+    applyMode, activeMode, configuredMode, maxTempCommand} from '../lianli-fan-control@psantoss26/lib/modes.js';
 
 const devices = [
     {device_id: 'wireless:a', has_fan: true, has_pump: false},
@@ -115,4 +115,13 @@ test('si falla un sensor el comando falla (el daemon pone 100 %)', () => {
     assert.throws(() => runCommand(50000, 'exit 9'));
     assert.throws(() => runCommand(50000, 'echo "[N/A]"'));
     assert.throws(() => runCommand(null, 'echo 42'));
+});
+
+test('el modo se lee de la configuración sin preguntar los dispositivos', () => {
+    for (const mode of MODES)
+        assert.equal(configuredMode(applyMode(base(), devices, mode)), mode);
+    assert.equal(configuredMode(base()), null);
+    const mixed = applyMode(base(), devices, 'silent');
+    mixed.fans.speeds[1].speeds = [120, 120, 120, 120];
+    assert.equal(configuredMode(mixed), null);
 });
