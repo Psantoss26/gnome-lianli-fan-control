@@ -58,9 +58,16 @@ export function maxTempCommand(hwmon = '/sys/class/hwmon') {
 
 export function readCurves(config) {
     const stored = new Map((config.fan_curves ?? []).map(c => [c.name, c.curve]));
-    return Object.fromEntries(MODES.map(mode => [mode, Object.fromEntries(ROLES.map(role =>
-        [role, sanitizeCurve(role, stored.get(curveName(mode, role)) ?? DEFAULTS[mode][role])]
-    ))]));
+    // Una curva rota (editada por fuera) no debe bloquear los modos ni «Guardar».
+    const read = (mode, role) => {
+        try {
+            return sanitizeCurve(role, stored.get(curveName(mode, role)));
+        } catch {
+            return sanitizeCurve(role, DEFAULTS[mode][role]);
+        }
+    };
+    return Object.fromEntries(MODES.map(mode =>
+        [mode, Object.fromEntries(ROLES.map(role => [role, read(mode, role)]))]));
 }
 
 function requireTargets(devices) {
@@ -86,27 +93,34 @@ export function writeCurves(config, devices, curves) {
     return {...config, fan_curves: [...others, ...ours]};
 }
 
+// La líquida va en `aio` y los packs en `fans`: si la líquida estuviera en `fans`,
+// el daemon la movería a `aio` al arrancar y quedarían dos órdenes a la vez.
 export function applyMode(config, devices, mode) {
     const {packs, aio} = requireTargets(devices);
     const name = role => curveName(mode, role);
-    const ours = [
-        ...packs.map(id => ({device_id: id, speeds: Array(4).fill(name('packs'))})),
-        // En la líquida: ranura 0 = ventilador, ranura 3 = bomba.
-        {device_id: aio, speeds: [name('aioFan'), 0, 0, name('pump')]},
-    ];
-    const ids = new Set(ours.map(g => g.device_id));
+    const ours = packs.map(id => ({device_id: id, speeds: Array(4).fill(name('packs'))}));
+    const ids = new Set([...packs, aio]);
     const others = (config.fans?.speeds ?? []).filter(g => !ids.has(g.device_id));
     const next = writeCurves(config, devices, readCurves(config));
-    return {...next, fans: {...config.fans, speeds: [...others, ...ours]}};
+    return {
+        ...next,
+        fans: {...config.fans, speeds: [...others, ...ours]},
+        aio: {...config.aio, [aio]: {
+            ...config.aio?.[aio],
+            pump_speed: name('pump'),
+            fan_speeds: [name('aioFan'), 0, 0, 0],
+        }},
+    };
 }
 
 export function activeMode(config, devices) {
     const {packs, aio} = findTargets(devices);
     const groups = new Map((config.fans?.speeds ?? []).map(g => [g.device_id, g.speeds]));
+    const liquid = config.aio?.[aio];
     return MODES.find(mode =>
-        aio && packs.length &&
+        packs.length &&
         packs.every(id => groups.get(id)?.[0] === curveName(mode, 'packs')) &&
-        groups.get(aio)?.[0] === curveName(mode, 'aioFan') &&
-        groups.get(aio)?.[3] === curveName(mode, 'pump')
+        liquid?.fan_speeds?.[0] === curveName(mode, 'aioFan') &&
+        liquid?.pump_speed === curveName(mode, 'pump')
     ) ?? null;
 }

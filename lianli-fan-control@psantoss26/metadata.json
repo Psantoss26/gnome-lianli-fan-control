@@ -1,0 +1,8 @@
+{
+  "uuid": "lianli-fan-control@psantoss26",
+  "name": "Lian Li Fan Control",
+  "description": "Temperaturas, RPM y modos de ventiladores Lian Li, con editor de curvas.",
+  "shell-version": ["50"],
+  "version": 1,
+  "url": "https://github.com/Psantoss26/gnome-lianli-fan-control"
+}

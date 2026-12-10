@@ -1,0 +1,51 @@
+# gnome-lianli-fan-control
+
+Extensión de GNOME Shell 50 para controlar los ventiladores Lian Li desde la barra superior.
+Usa el servicio `lianli-daemon`, que es quien mueve el hardware.
+
+## Qué hace
+
+- Menú con las temperaturas de CPU, GPU y líquido, y las RPM de cada pack, del ventilador de la líquida y de la bomba.
+- Tres modos: Silencioso, Equilibrado y Rendimiento.
+- Editor de curvas (Ajustes de la extensión): arrastra los puntos y pulsa «Guardar».
+
+Los packs siguen la mayor temperatura entre CPU y GPU; la líquida y la bomba, la del líquido.
+
+El porcentaje de la bomba es sobre su rango de giro (800–3600 RPM), no sobre cero: 60 % son unas 2480 RPM.
+
+## Requisitos
+
+- `lianli-daemon` instalado como servicio de usuario.
+- `nvidia-smi` (la curva de los packs lee la GPU con él).
+- CPU AMD (sensor `k10temp`).
+
+## Instalar
+
+```bash
+./install.sh
+```
+
+Enlaza la extensión desde este repositorio, activa `lianli-daemon` al inicio y habilita la extensión.
+En Wayland hay que cerrar sesión una vez para que aparezca el icono.
+
+Instalar no cambia ninguna curva: eso ocurre al elegir un modo o al guardar en el editor.
+
+## Desinstalar
+
+```bash
+gnome-extensions disable lianli-fan-control@psantoss26
+rm ~/.local/share/gnome-shell/extensions/lianli-fan-control@psantoss26
+```
+
+El daemon sigue aplicando el último modo elegido.
+
+## Seguridad
+
+- La bomba nunca baja del 60 % y los ventiladores nunca del mínimo marcado en el editor.
+- Si falla la lectura de CPU o GPU, el comando de temperatura falla y el daemon pone los packs al 100 %.
+
+## Pruebas
+
+```bash
+npm test
+```

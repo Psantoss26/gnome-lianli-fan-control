@@ -40,8 +40,11 @@ test('aplicar un modo: packs con máx(CPU,GPU), líquida y bomba con el líquido
     }
     const speeds = Object.fromEntries(config.fans.speeds.map(g => [g.device_id, g.speeds]));
     assert.deepEqual(speeds['wireless:a'], Array(4).fill(curveName('silent', 'packs')));
-    assert.deepEqual(speeds['hid:aio'],
-        [curveName('silent', 'aioFan'), 0, 0, curveName('silent', 'pump')]);
+    // La líquida va en `aio`: en `fans.speeds` el daemon la movería al reiniciar.
+    assert.equal(speeds['hid:aio'], undefined);
+    assert.equal(config.aio['hid:aio'].pump_speed, curveName('silent', 'pump'));
+    assert.deepEqual(config.aio['hid:aio'].fan_speeds,
+        [curveName('silent', 'aioFan'), 0, 0, 0]);
     assert.equal(config.default_fps, 30);
     assert.equal(activeMode(config, devices), 'silent');
 });
@@ -53,10 +56,26 @@ test('cambiar de modo no pierde curvas ajenas ni grupos de otros equipos', () =>
     const next = applyMode(applyMode(config, devices, 'silent'), devices, 'performance');
     assert.ok(next.fan_curves.some(c => c.name === 'mía'));
     assert.equal(next.fan_curves.length, 1 + MODES.length * ROLES.length);
-    assert.equal(next.fans.speeds.length, 4);
+    assert.equal(next.fans.speeds.length, 3);
     assert.equal(next.fans.hysteresis_temp, 4);
     assert.equal(activeMode(next, devices), 'performance');
     assert.equal(config.fan_curves.length, 1, 'no muta la entrada');
+});
+
+test('tras la migración del daemon se cambia de modo sin dejar dos órdenes', () => {
+    const config = base();
+    config.fans = {speeds: [{device_id: 'hid:aio', speeds: [0, 0, 0, 0]}]};
+    config.aio = {'hid:aio': {pump_speed: 'x', fan_speeds: [0, 0, 0, 0], brightness: 40}};
+    const next = applyMode(config, devices, 'silent');
+    assert.ok(!next.fans.speeds.some(g => g.device_id === 'hid:aio'));
+    assert.equal(next.aio['hid:aio'].brightness, 40);
+    assert.equal(activeMode(next, devices), 'silent');
+});
+
+test('una curva guardada no válida se sustituye por la de serie', () => {
+    const config = base();
+    config.fan_curves = [{name: curveName('silent', 'pump'), curve: [[30, 70]]}];
+    assert.deepEqual(readCurves(config).silent.pump, DEFAULTS.silent.pump);
 });
 
 test('sin configurar no hay modo activo', () => {
