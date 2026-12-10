@@ -1,0 +1,23 @@
+# Estado
+
+A 10-12-2026: instalada y en uso (GNOME Shell 50.1, `lianli-daemon` 1.3.5 activado al inicio).
+
+## Comprobado en el equipo
+
+Con el código de la extensión contra el daemon real, y dejando la configuración como estaba:
+
+| Prueba | Resultado |
+|---|---|
+| Silencioso → Equilibrado → Rendimiento | ventilador de la líquida 1140 → 1440 → 2100 RPM; bomba 2850 → 3180 → 3600 |
+| Guardar la bomba con un punto al 10 % | llega como 60 % |
+| Reiniciar el daemon | se mantienen la curva guardada y el modo |
+| Arrastrar un punto del editor | se mueve y no baja del mínimo (señales del gesto simuladas, sin ratón) |
+
+`npm test` cubre curvas, modos, cliente, textos del menú y `reset-aio.py`.
+
+## Sin comprobar
+
+- `reset-aio.py` contra el fallo real: no se puede provocar. Si la líquida desaparece del menú,
+  mirar `journalctl --user -u lianli-daemon -b`.
+
+Ver también [decisiones](DECISIONES.md) y [protocolo](PROTOCOLO.md).

@@ -54,3 +54,7 @@ El daemon sigue aplicando el último modo elegido.
 ```bash
 npm test
 ```
+
+## Documentación
+
+[Estado](.docs/ESTADO.md) · [Decisiones](.docs/DECISIONES.md) · [Protocolo del daemon](.docs/PROTOCOLO.md)
