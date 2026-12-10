@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {mkdirSync, mkdtempSync, writeFileSync} from 'node:fs';
+import {chmodSync, mkdirSync, mkdtempSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
@@ -36,4 +36,28 @@ test('no toca la líquida con el descriptor completo', () => {
 
 test('no toca otros dispositivos con la misma longitud', () => {
     assert.equal(check(sysfs([['1-2', '373b', '101a', 59]])), '');
+});
+
+// Al iniciar sesión, el permiso sobre el USB llega unas décimas después de arrancar el servicio.
+const abrir = `
+import os, runpy, sys, threading
+abrir = runpy.run_path(sys.argv[1])["abrir"]
+if sys.argv[3] == "llega":
+    threading.Timer(0.3, os.chmod, (sys.argv[2], 0o600)).start()
+os.close(abrir(sys.argv[2], plazo=2))
+`;
+
+function sinPermiso(llega) {
+    const nodo = join(mkdtempSync(join(tmpdir(), 'usb-')), '010');
+    writeFileSync(nodo, '');
+    chmodSync(nodo, 0o000);
+    return () => execFileSync('python3', ['-I', '-c', abrir, script, nodo, llega], {stdio: 'pipe'});
+}
+
+test('espera a que llegue el permiso sobre el USB', () => {
+    sinPermiso('llega')();
+});
+
+test('desiste si el permiso no llega en el plazo', () => {
+    assert.throws(sinPermiso('nunca'), /PermissionError/);
 });

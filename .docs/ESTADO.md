@@ -18,7 +18,7 @@ Con el código de la extensión contra el daemon real, y dejando la configuraci�
 
 ## Sin comprobar
 
-- `reset-aio.py` contra el fallo real: no se puede provocar. Si la líquida desaparece del menú,
-  mirar `journalctl --user -u lianli-daemon -b`.
+- La espera al permiso de `reset-aio.py` durante un arranque real: el fallo del descriptor no se
+  puede provocar. Si la líquida desaparece del menú, mirar `journalctl --user -u lianli-daemon -b`.
 
 Ver también [decisiones](DECISIONES.md) y [protocolo](PROTOCOLO.md).

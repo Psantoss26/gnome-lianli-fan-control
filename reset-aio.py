@@ -34,8 +34,20 @@ def rotas(sysfs):
     return nodos
 
 
+def abrir(nodo, plazo=15):
+    """Abre el nodo USB esperando al permiso, que al iniciar sesión llega algo tarde."""
+    limite = time.monotonic() + plazo
+    while True:
+        try:
+            return os.open(nodo, os.O_RDWR)
+        except PermissionError:
+            if time.monotonic() >= limite:
+                raise
+            time.sleep(0.2)
+
+
 def reiniciar(nodo):
-    fd = os.open(nodo, os.O_RDWR)
+    fd = abrir(nodo)
     try:
         fcntl.ioctl(fd, USBDEVFS_RESET, 0)
     except OSError as e:
