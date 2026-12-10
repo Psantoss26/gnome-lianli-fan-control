@@ -7,3 +7,4 @@
 - **La mayor de CPU y GPU se calcula con un comando** que ejecuta el daemon como fuente de temperatura. Falla a propósito si falta una lectura.
 - **La interpolación la hace el daemon;** el editor solo guarda puntos.
 - **La líquida se configura en `aio`, los packs en `fans`.** El daemon mueve la líquida a `aio` al arrancar; escribirla en `fans` dejaba dos órdenes a la vez. El % de bomba allí es sobre 800–3600 RPM.
+- **La líquida con descriptor cortado se arregla con un reinicio USB antes del daemon** (`reset-aio.py`). Su firmware alterna entre anunciar 62 bytes y 59; con 59 el kernel no crea `hidraw`. Se descartó `hid_backend: rusb`: abría el dispositivo, pero en ese estado no respondía.

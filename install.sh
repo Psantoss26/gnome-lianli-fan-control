@@ -6,6 +6,13 @@ UUID="lianli-fan-control@psantoss26"
 EXT="$HOME/.local/share/gnome-shell/extensions/$UUID"
 
 command -v nvidia-smi >/dev/null || { echo "Falta nvidia-smi." >&2; exit 1; }
+
+# Antes de arrancar el daemon, reinicia la líquida si viene con el descriptor cortado.
+# El «-» evita que un fallo aquí deje los ventiladores sin daemon.
+DROPIN="$HOME/.config/systemd/user/lianli-daemon.service.d"
+mkdir -p "$DROPIN"
+printf '[Service]\nExecStartPre=-/usr/bin/python3 -I "%s/reset-aio.py"\n' "$PWD" > "$DROPIN/reset-aio.conf"
+systemctl --user daemon-reload
 systemctl --user enable --now lianli-daemon.service
 
 mkdir -p "$(dirname "$EXT")"

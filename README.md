@@ -30,11 +30,16 @@ En Wayland hay que cerrar sesión una vez para que aparezca el icono.
 
 Instalar no cambia ninguna curva: eso ocurre al elegir un modo o al guardar en el editor.
 
+También añade un paso previo a `lianli-daemon` (`reset-aio.py`). La Galahad II Vision (`0416:7395`)
+arranca a veces anunciando un descriptor USB cortado y el daemon no la encuentra; el paso la
+reinicia por USB solo en ese caso. Si mueves el repositorio, vuelve a ejecutar `./install.sh`.
+
 ## Desinstalar
 
 ```bash
 gnome-extensions disable lianli-fan-control@psantoss26
 rm ~/.local/share/gnome-shell/extensions/lianli-fan-control@psantoss26
+rm ~/.config/systemd/user/lianli-daemon.service.d/reset-aio.conf
 ```
 
 El daemon sigue aplicando el último modo elegido.
