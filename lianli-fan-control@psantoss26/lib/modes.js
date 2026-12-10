@@ -1,0 +1,112 @@
+// Modos y su traducción a la configuración del daemon. El daemon es el único
+// almacén: guarda las 9 curvas y el modo activo es el que referencian los grupos.
+import {sanitizeCurve} from './curves.js';
+
+export const MODES = ['silent', 'balanced', 'performance'];
+export const ROLES = ['packs', 'aioFan', 'pump'];
+
+export const DEFAULTS = {
+    silent: {
+        packs: [[40, 30], [55, 35], [70, 50], [80, 75], [88, 100]],
+        aioFan: [[30, 30], [35, 35], [40, 55], [45, 80], [50, 100]],
+        pump: [[30, 60], [38, 70], [45, 85], [50, 100]],
+    },
+    balanced: {
+        packs: [[40, 35], [55, 45], [65, 60], [75, 80], [85, 100]],
+        aioFan: [[30, 35], [35, 50], [40, 70], [45, 100]],
+        pump: [[30, 70], [36, 80], [42, 100]],
+    },
+    performance: {
+        packs: [[40, 50], [55, 65], [65, 80], [72, 100]],
+        aioFan: [[28, 50], [34, 70], [40, 100]],
+        pump: [[30, 85], [36, 100]],
+    },
+};
+
+const PREFIX = 'panel';
+
+export const curveName = (mode, role) => `${PREFIX}-${mode}-${role}`;
+
+// Rol de una curva nuestra, o null si es de otro.
+export function roleOfCurve(name) {
+    for (const mode of MODES) {
+        const role = ROLES.find(r => curveName(mode, r) === name);
+        if (role)
+            return role;
+    }
+    return null;
+}
+
+export function findTargets(devices) {
+    return {
+        packs: devices.filter(d => d.has_fan && !d.has_pump).map(d => d.device_id),
+        aio: devices.find(d => d.has_pump)?.device_id ?? null,
+    };
+}
+
+// Máximo de CPU y GPU en °C. Cualquier lectura que falte hace fallar el comando,
+// y el daemon responde a un sensor fallido poniendo los ventiladores al 100 %.
+export function maxTempCommand(hwmon = '/sys/class/hwmon') {
+    return 'set -e; c=; ' +
+        `for d in ${hwmon}/hwmon*; do ` +
+        'if [ "$(cat $d/name)" = k10temp ]; then c=$(cat $d/temp1_input); fi; done; ' +
+        'g=$(nvidia-smi --query-gpu=temperature.gpu --format=csv,noheader -i 0); ' +
+        'case "$c$g" in *[!0-9]*) exit 1;; esac; ' +
+        '[ -n "$c" ] || exit 1; [ -n "$g" ] || exit 1; c=$((c / 1000)); ' +
+        'if [ "$c" -gt "$g" ]; then echo "$c"; else echo "$g"; fi';
+}
+
+export function readCurves(config) {
+    const stored = new Map((config.fan_curves ?? []).map(c => [c.name, c.curve]));
+    return Object.fromEntries(MODES.map(mode => [mode, Object.fromEntries(ROLES.map(role =>
+        [role, sanitizeCurve(role, stored.get(curveName(mode, role)) ?? DEFAULTS[mode][role])]
+    ))]));
+}
+
+function requireTargets(devices) {
+    const targets = findTargets(devices);
+    if (!targets.aio)
+        throw new Error('No se encuentra la refrigeración líquida');
+    if (!targets.packs.length)
+        throw new Error('No se encuentran los packs de ventiladores');
+    return targets;
+}
+
+export function writeCurves(config, devices, curves) {
+    const {aio} = requireTargets(devices);
+    const command = maxTempCommand();
+    const ours = MODES.flatMap(mode => ROLES.map(role => ({
+        name: curveName(mode, role),
+        ...role === 'packs'
+            ? {temp_source: {type: 'command', cmd: command}, temp_command: command}
+            : {temp_source: {type: 'wireless_coolant', device_id: aio}},
+        curve: sanitizeCurve(role, curves[mode][role]),
+    })));
+    const others = (config.fan_curves ?? []).filter(c => !roleOfCurve(c.name));
+    return {...config, fan_curves: [...others, ...ours]};
+}
+
+export function applyMode(config, devices, mode) {
+    const {packs, aio} = requireTargets(devices);
+    const name = role => curveName(mode, role);
+    const ours = [
+        ...packs.map(id => ({device_id: id, speeds: Array(4).fill(name('packs'))})),
+        // En la líquida: ranura 0 = ventilador, ranura 3 = bomba.
+        {device_id: aio, speeds: [name('aioFan'), 0, 0, name('pump')]},
+    ];
+    const ids = new Set(ours.map(g => g.device_id));
+    const others = (config.fans?.speeds ?? []).filter(g => !ids.has(g.device_id));
+    const next = writeCurves(config, devices, readCurves(config));
+    return {...next, fans: {...config.fans, speeds: [...others, ...ours]}};
+}
+
+export function activeMode(config, devices) {
+    const {packs, aio} = findTargets(devices);
+    const groups = new Map((config.fans?.speeds ?? []).map(g => [g.device_id, g.speeds]));
+    return MODES.find(mode =>
+        aio && packs.length &&
+        packs.every(id => groups.get(id)?.[0] === curveName(mode, 'packs')) &&
+        groups.get(aio)?.[0] === curveName(mode, 'aioFan') &&
+        groups.get(aio)?.[3] === curveName(mode, 'pump')
+    ) ?? null;
+}

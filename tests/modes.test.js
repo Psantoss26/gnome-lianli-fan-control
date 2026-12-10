@@ -1,0 +1,99 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync, mkdirSync, writeFileSync, chmodSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {MIN_DUTY, sanitizeCurve} from '../lianli-fan-control@psantoss26/lib/curves.js';
+import {MODES, ROLES, DEFAULTS, curveName, findTargets, readCurves, writeCurves,
+    applyMode, activeMode, maxTempCommand} from '../lianli-fan-control@psantoss26/lib/modes.js';
+
+const devices = [
+    {device_id: 'wireless:a', has_fan: true, has_pump: false},
+    {device_id: 'wireless:b', has_fan: true, has_pump: false},
+    {device_id: 'hid:aio', has_fan: true, has_pump: true},
+];
+const base = () => ({default_fps: 30, fan_curves: [], fans: null});
+
+test('los valores de serie ya cumplen los mínimos', () => {
+    for (const mode of MODES) {
+        for (const role of ROLES) {
+            assert.deepEqual(sanitizeCurve(role, DEFAULTS[mode][role]), DEFAULTS[mode][role]);
+            assert.ok(DEFAULTS[mode][role][0][1] >= MIN_DUTY[role]);
+        }
+    }
+});
+
+test('separa los packs de la líquida', () => {
+    assert.deepEqual(findTargets(devices), {packs: ['wireless:a', 'wireless:b'], aio: 'hid:aio'});
+});
+
+test('aplicar un modo: packs con máx(CPU,GPU), líquida y bomba con el líquido', () => {
+    const config = applyMode(base(), devices, 'silent');
+    const curve = name => config.fan_curves.find(c => c.name === name);
+    const packs = curve(curveName('silent', 'packs'));
+    assert.equal(packs.temp_source.type, 'command');
+    assert.equal(packs.temp_command, maxTempCommand());
+    for (const role of ['aioFan', 'pump']) {
+        assert.deepEqual(curve(curveName('silent', role)).temp_source,
+            {type: 'wireless_coolant', device_id: 'hid:aio'});
+    }
+    const speeds = Object.fromEntries(config.fans.speeds.map(g => [g.device_id, g.speeds]));
+    assert.deepEqual(speeds['wireless:a'], Array(4).fill(curveName('silent', 'packs')));
+    assert.deepEqual(speeds['hid:aio'],
+        [curveName('silent', 'aioFan'), 0, 0, curveName('silent', 'pump')]);
+    assert.equal(config.default_fps, 30);
+    assert.equal(activeMode(config, devices), 'silent');
+});
+
+test('cambiar de modo no pierde curvas ajenas ni grupos de otros equipos', () => {
+    const config = base();
+    config.fan_curves = [{name: 'mía', curve: [[1, 2]]}];
+    config.fans = {speeds: [{device_id: 'otro', speeds: [1, 1, 1, 1]}], hysteresis_temp: 4};
+    const next = applyMode(applyMode(config, devices, 'silent'), devices, 'performance');
+    assert.ok(next.fan_curves.some(c => c.name === 'mía'));
+    assert.equal(next.fan_curves.length, 1 + MODES.length * ROLES.length);
+    assert.equal(next.fans.speeds.length, 4);
+    assert.equal(next.fans.hysteresis_temp, 4);
+    assert.equal(activeMode(next, devices), 'performance');
+    assert.equal(config.fan_curves.length, 1, 'no muta la entrada');
+});
+
+test('sin configurar no hay modo activo', () => {
+    assert.equal(activeMode(base(), devices), null);
+});
+
+test('las curvas editadas se guardan saneadas y se conservan al cambiar de modo', () => {
+    const curves = readCurves(base());
+    assert.deepEqual(curves.balanced.pump, DEFAULTS.balanced.pump);
+    curves.balanced.pump = [[30, 5], [45, 90]];
+    const saved = applyMode(writeCurves(base(), devices, curves), devices, 'balanced');
+    assert.deepEqual(readCurves(saved).balanced.pump, [[30, 60], [45, 90]]);
+});
+
+test('sin líquida o sin packs no se aplica nada', () => {
+    assert.throws(() => applyMode(base(), devices.slice(0, 2), 'silent'), /líquida/);
+    assert.throws(() => applyMode(base(), devices.slice(2), 'silent'), /packs/);
+});
+
+function runCommand(cpuMilli, gpuScript) {
+    const dir = mkdtempSync(join(tmpdir(), 'gfc-'));
+    mkdirSync(join(dir, 'hwmon0'));
+    writeFileSync(join(dir, 'hwmon0/name'), cpuMilli === null ? 'otro\n' : 'k10temp\n');
+    writeFileSync(join(dir, 'hwmon0/temp1_input'), `${cpuMilli ?? 0}\n`);
+    writeFileSync(join(dir, 'nvidia-smi'), `#!/bin/sh\n${gpuScript}\n`);
+    chmodSync(join(dir, 'nvidia-smi'), 0o755);
+    return execFileSync('sh', ['-c', maxTempCommand(dir)],
+        {env: {PATH: `${dir}:/usr/bin:/bin`}, stdio: 'pipe'}).toString().trim();
+}
+
+test('el comando da el máximo de CPU y GPU', () => {
+    assert.equal(runCommand(71500, 'echo 42'), '71');
+    assert.equal(runCommand(40000, 'echo 66'), '66');
+});
+
+test('si falla un sensor el comando falla (el daemon pone 100 %)', () => {
+    assert.throws(() => runCommand(50000, 'exit 9'));
+    assert.throws(() => runCommand(50000, 'echo "[N/A]"'));
+    assert.throws(() => runCommand(null, 'echo 42'));
+});
