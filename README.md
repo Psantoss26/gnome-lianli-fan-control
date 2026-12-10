@@ -11,14 +11,13 @@ Usa el servicio `lianli-daemon`, que es quien mueve el hardware.
   Por defecto imita cómo iban en Ubuntu antes de instalar nada (packs ~1560 RPM, bomba ~3000), y sube al 100 % si se calientan.
 - Editor de curvas (Ajustes de la extensión): arrastra los puntos y pulsa «Guardar».
 
-Los packs siguen la mayor temperatura entre CPU y GPU; la líquida y la bomba, la del líquido.
+Todas las curvas (packs, ventilador de la líquida y bomba) siguen la temperatura de la CPU.
 
 El porcentaje de la bomba es sobre su rango de giro (800–3600 RPM), no sobre cero: 60 % son unas 2480 RPM.
 
 ## Requisitos
 
 - `lianli-daemon` instalado como servicio de usuario.
-- `nvidia-smi` (la curva de los packs lee la GPU con él).
 - CPU AMD (sensor `k10temp`).
 
 ## Instalar
@@ -49,7 +48,7 @@ El daemon sigue aplicando el último modo elegido.
 ## Seguridad
 
 - La bomba nunca baja del 60 % y los ventiladores nunca del mínimo marcado en el editor.
-- Si falla la lectura de CPU o GPU, el comando de temperatura falla y el daemon pone los packs al 100 %.
+- Si falla la lectura de la CPU, el comando de temperatura falla y el daemon pone al 100 % lo que sigue la curva.
 
 ## Pruebas
 

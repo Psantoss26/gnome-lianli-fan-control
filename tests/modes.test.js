@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {MIN_DUTY, sanitizeCurve} from '../lianli-fan-control@psantoss26/lib/curves.js';
 import {MODES, ROLES, DEFAULTS, curveName, findTargets, readCurves, writeCurves,
-    applyMode, activeMode, configuredMode, maxTempCommand} from '../lianli-fan-control@psantoss26/lib/modes.js';
+    applyMode, activeMode, configuredMode, cpuTempCommand} from '../lianli-fan-control@psantoss26/lib/modes.js';
 
 const devices = [
     {device_id: 'wireless:a', has_fan: true, has_pump: false},
@@ -28,15 +28,12 @@ test('separa los packs de la líquida', () => {
     assert.deepEqual(findTargets(devices), {packs: ['wireless:a', 'wireless:b'], aio: 'hid:aio'});
 });
 
-test('aplicar un modo: packs con máx(CPU,GPU), líquida y bomba con el líquido', () => {
+test('aplicar un modo: todas las curvas siguen la temperatura de la CPU', () => {
     const config = applyMode(base(), devices, 'silent');
-    const curve = name => config.fan_curves.find(c => c.name === name);
-    const packs = curve(curveName('silent', 'packs'));
-    assert.equal(packs.temp_source.type, 'command');
-    assert.equal(packs.temp_command, maxTempCommand());
-    for (const role of ['aioFan', 'pump']) {
-        assert.deepEqual(curve(curveName('silent', role)).temp_source,
-            {type: 'wireless_coolant', device_id: 'hid:aio'});
+    assert.equal(config.fan_curves.length, MODES.length * ROLES.length);
+    for (const curve of config.fan_curves) {
+        assert.deepEqual(curve.temp_source, {type: 'command', cmd: cpuTempCommand()});
+        assert.equal(curve.temp_command, cpuTempCommand());
     }
     const speeds = Object.fromEntries(config.fans.speeds.map(g => [g.device_id, g.speeds]));
     assert.deepEqual(speeds['wireless:a'], Array(4).fill(curveName('silent', 'packs')));
@@ -95,26 +92,34 @@ test('sin líquida o sin packs no se aplica nada', () => {
     assert.throws(() => applyMode(base(), devices.slice(2), 'silent'), /packs/);
 });
 
-function runCommand(cpuMilli, gpuScript) {
+function runCommand(cpuMilli) {
     const dir = mkdtempSync(join(tmpdir(), 'gfc-'));
     mkdirSync(join(dir, 'hwmon0'));
     writeFileSync(join(dir, 'hwmon0/name'), cpuMilli === null ? 'otro\n' : 'k10temp\n');
     writeFileSync(join(dir, 'hwmon0/temp1_input'), `${cpuMilli ?? 0}\n`);
-    writeFileSync(join(dir, 'nvidia-smi'), `#!/bin/sh\n${gpuScript}\n`);
-    chmodSync(join(dir, 'nvidia-smi'), 0o755);
-    return execFileSync('sh', ['-c', maxTempCommand(dir)],
-        {env: {PATH: `${dir}:/usr/bin:/bin`}, stdio: 'pipe'}).toString().trim();
+    return execFileSync('sh', ['-c', cpuTempCommand(dir)], {stdio: 'pipe'}).toString().trim();
 }
 
-test('el comando da el máximo de CPU y GPU', () => {
-    assert.equal(runCommand(71500, 'echo 42'), '71');
-    assert.equal(runCommand(40000, 'echo 66'), '66');
+test('el comando da la temperatura de la CPU en grados', () => {
+    assert.equal(runCommand(71500), '71');
 });
 
-test('si falla un sensor el comando falla (el daemon pone 100 %)', () => {
-    assert.throws(() => runCommand(50000, 'exit 9'));
-    assert.throws(() => runCommand(50000, 'echo "[N/A]"'));
-    assert.throws(() => runCommand(null, 'echo 42'));
+test('si falta el sensor el comando falla (el daemon pone 100 %)', () => {
+    assert.throws(() => runCommand(null));
+    assert.throws(() => runCommand('x'));
+});
+
+test('las curvas guardadas en grados de líquido se pasan a grados de CPU una sola vez', () => {
+    const old = base();
+    old.fan_curves = [{
+        name: curveName('balanced', 'pump'),
+        temp_source: {type: 'wireless_coolant', device_id: 'hid:aio'},
+        curve: [[30, 89], [36, 95], [50, 100]],
+    }];
+    const expected = [[40, 89], [54, 95], [85, 100]];
+    assert.deepEqual(readCurves(old).balanced.pump, expected);
+    const saved = applyMode(old, devices, 'balanced');
+    assert.deepEqual(readCurves(saved).balanced.pump, expected);
 });
 
 test('el modo se lee de la configuración sin preguntar los dispositivos', () => {

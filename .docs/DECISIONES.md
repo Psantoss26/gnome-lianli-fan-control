@@ -4,7 +4,7 @@
 
 - **El daemon es el único almacén.** Las 12 curvas (4 modos × 3 papeles) viven en su configuración con el prefijo `panel-`; el modo activo es el que referencian los grupos. La extensión no guarda estado propio.
 - **El menú solo habla con el socket, y solo mientras está abierto.** Nada de `nvidia-smi` dentro de `gnome-shell`: sondearlo ya causó microcortes del ratón.
-- **La mayor de CPU y GPU se calcula con un comando** que ejecuta el daemon como fuente de temperatura. Falla a propósito si falta una lectura.
+- **Todas las curvas siguen la CPU** (antes: packs con la mayor de CPU y GPU; líquida y bomba con el líquido). La lee un comando que ejecuta el daemon y que falla a propósito si falta la lectura. La GPU ya no acelera ningún ventilador. Las curvas guardadas en grados de líquido se convierten al leerlas (30–50 °C de líquido → 40–85 °C de CPU), conservando los porcentajes.
 - **La interpolación la hace el daemon;** el editor solo guarda puntos.
 - **La líquida se configura en `aio`, los packs en `fans`.** El daemon mueve la líquida a `aio` al arrancar; escribirla en `fans` dejaba dos órdenes a la vez. El % de bomba allí es sobre 800–3600 RPM.
 - **La líquida con descriptor cortado se arregla con un reinicio USB antes del daemon** (`reset-aio.py`). Su firmware alterna entre anunciar 62 bytes y 59; con 59 el kernel no crea `hidraw`. Se descartó `hid_backend: rusb`: abría el dispositivo, pero en ese estado no respondía. El script espera hasta 15 s al permiso sobre el USB: se concede al activarse la sesión, unas décimas después de arrancar el daemon. Se descartó una regla udev propia o añadir el usuario al grupo `lianli`, que piden root.

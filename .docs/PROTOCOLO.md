@@ -27,8 +27,8 @@ acaba de devolver `GetDaemonInfo` (`version`, `protocol_version`, `instance_id`)
   "guard":{"client_version":"1.3.5","protocol_version":1,"instance_id":"…"},
   "request":{"method":"SetConfig","params":{"config":{
     "fan_curves":[{"name":"panel-silent-pump",
-      "temp_source":{"type":"wireless_coolant","device_id":"hid:0416:7395:1-8.1"},
-      "curve":[[30,60],[38,70],[45,85],[50,100]]}]
+      "temp_source":{"type":"command","cmd":"…"},"temp_command":"…",
+      "curve":[[40,60],[58,70],[74,85],[85,100]]}]
   }}}}}
 ```
 

@@ -14,10 +14,16 @@ Con el código de la extensión contra el daemon real, y dejando la configuraci�
 | Reiniciar el daemon | se mantienen la curva guardada y el modo |
 | Arrastrar un punto del editor | se mueve y no baja del mínimo (señales del gesto simuladas, sin ratón) |
 
+Con las curvas siguiendo la CPU (modo Rendimiento, CPU a ~63 °C): el daemon lee las tres curvas
+del comando, ventilador de la líquida 1980 y bomba 3600 RPM. Las cifras de la tabla son de cuando la
+líquida y la bomba seguían el líquido. Copia de la configuración anterior:
+`~/.config/lianli/config.json.antes-cpu`.
+
 `npm test` cubre curvas, modos, cliente, textos del menú y `reset-aio.py`.
 
 ## Sin comprobar
 
+- El menú y el editor con el código nuevo: GNOME Shell lo carga al volver a iniciar sesión.
 - La espera al permiso de `reset-aio.py` durante un arranque real: el fallo del descriptor no se
   puede provocar. Si la líquida desaparece del menú, mirar `journalctl --user -u lianli-daemon -b`.
 

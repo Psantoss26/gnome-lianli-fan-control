@@ -8,25 +8,25 @@ export const ROLES = ['packs', 'aioFan', 'pump'];
 export const DEFAULTS = {
     silent: {
         packs: [[40, 30], [55, 35], [70, 50], [80, 75], [88, 100]],
-        aioFan: [[30, 30], [35, 35], [40, 55], [45, 80], [50, 100]],
-        pump: [[30, 60], [38, 70], [45, 85], [50, 100]],
+        aioFan: [[40, 30], [51, 35], [63, 55], [74, 80], [85, 100]],
+        pump: [[40, 60], [58, 70], [74, 85], [85, 100]],
     },
     balanced: {
         packs: [[40, 35], [55, 45], [65, 60], [75, 80], [85, 100]],
-        aioFan: [[30, 35], [35, 50], [40, 70], [45, 100]],
-        pump: [[30, 70], [36, 80], [42, 100]],
+        aioFan: [[40, 35], [51, 50], [63, 70], [74, 100]],
+        pump: [[40, 70], [54, 80], [67, 100]],
     },
     performance: {
         packs: [[40, 50], [55, 65], [65, 80], [72, 100]],
-        aioFan: [[28, 50], [34, 70], [40, 100]],
-        pump: [[30, 85], [36, 100]],
+        aioFan: [[36, 50], [49, 70], [63, 100]],
+        pump: [[40, 85], [54, 100]],
     },
     // Imita lo medido en Ubuntu antes de instalar nada: packs ~1560 RPM, ventilador de
     // la líquida ~1500, bomba ~3000. Casi planas, pero suben al 100 % si se calienta.
     default: {
         packs: [[40, 78], [80, 78], [88, 100]],
-        aioFan: [[30, 60], [45, 60], [50, 100]],
-        pump: [[30, 80], [45, 80], [50, 100]],
+        aioFan: [[40, 60], [74, 60], [85, 100]],
+        pump: [[40, 80], [74, 80], [85, 100]],
     },
 };
 
@@ -51,24 +51,27 @@ export function findTargets(devices) {
     };
 }
 
-// Máximo de CPU y GPU en °C. Cualquier lectura que falte hace fallar el comando,
+// Temperatura de la CPU en °C. Si falta la lectura el comando falla,
 // y el daemon responde a un sensor fallido poniendo los ventiladores al 100 %.
-export function maxTempCommand(hwmon = '/sys/class/hwmon') {
+export function cpuTempCommand(hwmon = '/sys/class/hwmon') {
     return 'set -e; c=; ' +
         `for d in ${hwmon}/hwmon*; do ` +
         'if [ "$(cat $d/name)" = k10temp ]; then c=$(cat $d/temp1_input); fi; done; ' +
-        'g=$(nvidia-smi --query-gpu=temperature.gpu --format=csv,noheader -i 0); ' +
-        'case "$c$g" in *[!0-9]*) exit 1;; esac; ' +
-        '[ -n "$c" ] || exit 1; [ -n "$g" ] || exit 1; c=$((c / 1000)); ' +
-        'if [ "$c" -gt "$g" ]; then echo "$c"; else echo "$g"; fi';
+        'case "$c" in \'\'|*[!0-9]*) exit 1;; esac; echo $((c / 1000))';
 }
 
+// Versiones anteriores guardaban la líquida y la bomba en grados de líquido:
+// 30–50 °C de líquido equivalen aquí a 40–85 °C de CPU.
+const liquidToCpu = points => points.map(([temp, duty]) => [40 + (temp - 30) * 2.25, duty]);
+
 export function readCurves(config) {
-    const stored = new Map((config.fan_curves ?? []).map(c => [c.name, c.curve]));
+    const stored = new Map((config.fan_curves ?? []).map(c => [c.name, c]));
     // Una curva rota (editada por fuera) no debe bloquear los modos ni «Guardar».
     const read = (mode, role) => {
         try {
-            return sanitizeCurve(role, stored.get(curveName(mode, role)));
+            const {curve, temp_source: source} = stored.get(curveName(mode, role));
+            return sanitizeCurve(role,
+                source?.type === 'wireless_coolant' ? liquidToCpu(curve) : curve);
         } catch {
             return sanitizeCurve(role, DEFAULTS[mode][role]);
         }
@@ -87,13 +90,12 @@ function requireTargets(devices) {
 }
 
 export function writeCurves(config, devices, curves) {
-    const {aio} = requireTargets(devices);
-    const command = maxTempCommand();
+    requireTargets(devices);
+    const command = cpuTempCommand();
     const ours = MODES.flatMap(mode => ROLES.map(role => ({
         name: curveName(mode, role),
-        ...role === 'packs'
-            ? {temp_source: {type: 'command', cmd: command}, temp_command: command}
-            : {temp_source: {type: 'wireless_coolant', device_id: aio}},
+        temp_source: {type: 'command', cmd: command},
+        temp_command: command,
         curve: sanitizeCurve(role, curves[mode][role]),
     })));
     const others = (config.fan_curves ?? []).filter(c => !roleOfCurve(c.name));

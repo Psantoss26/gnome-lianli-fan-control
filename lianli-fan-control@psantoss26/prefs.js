@@ -14,9 +14,9 @@ const MODE_PAGES = {
     default: ['Por defecto', 'emblem-system-symbolic'],
 };
 const ROLE_GROUPS = {
-    packs: ['Packs de ventiladores', 'Siguen la mayor temperatura entre CPU y GPU', [20, 95]],
-    aioFan: ['Ventilador de la líquida', 'Sigue la temperatura del líquido', [20, 55]],
-    pump: ['Bomba', 'Sigue la temperatura del líquido. Mínimo 60 %', [20, 55]],
+    packs: ['Packs de ventiladores', 'Siguen la temperatura de la CPU', [20, 95]],
+    aioFan: ['Ventilador de la líquida', 'Sigue la temperatura de la CPU', [20, 95]],
+    pump: ['Bomba', 'Sigue la temperatura de la CPU. Mínimo 60 %', [20, 95]],
 };
 
 export default class LianLiFanControlPreferences extends ExtensionPreferences {
