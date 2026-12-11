@@ -150,3 +150,10 @@ test('una configuración sin curvas del modo por defecto lo aplica con las de se
     assert.deepEqual(readCurves(next).default, DEFAULTS.default);
     assert.equal(next.fan_curves.length, MODES.length * ROLES.length);
 });
+
+test('las curvas de serie por defecto reproducen lo medido con el PC en marcha', () => {
+    // 59 % ≈ 1200 RPM en los packs, 65 % ≈ 1620 en el ventilador de la líquida,
+    // 95 % ≈ 3460 en la bomba.
+    const flat = role => DEFAULTS.default[role].slice(0, 2).map(([, duty]) => duty);
+    assert.deepEqual(ROLES.map(flat), [[59, 59], [65, 65], [95, 95]]);
+});

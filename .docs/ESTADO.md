@@ -19,6 +19,10 @@ del comando, ventilador de la líquida 1980 y bomba 3600 RPM. Las cifras de la t
 líquida y la bomba seguían el líquido. Copia de la configuración anterior:
 `~/.config/lianli/config.json.antes-cpu`.
 
+El 11-12-2026, con las curvas nuevas de «Por defecto» (59 / 65 / 95 %, líquido ~30 °C): packs ~1200,
+ventilador de la líquida 1620 y bomba 3480 RPM. Copia de la configuración anterior:
+`~/.config/lianli/config.json.antes-medir`.
+
 `npm test` cubre curvas, modos, cliente, textos del menú y `reset-aio.py`.
 
 ## Sin comprobar

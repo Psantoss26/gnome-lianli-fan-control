@@ -8,7 +8,7 @@ Usa el servicio `lianli-daemon`, que es quien mueve el hardware.
 - Junto al icono, tres barras que indican el modo activo (1 Silencioso, 2 Equilibrado, 3 Rendimiento, las tres en gris Por defecto), al día aunque el menú esté cerrado.
 - Menú con las temperaturas de CPU, GPU y líquido, y las RPM de cada pack, del ventilador de la líquida y de la bomba.
 - Cuatro modos: Silencioso, Equilibrado, Rendimiento y Por defecto.
-  Por defecto imita cómo iban en Ubuntu antes de instalar nada (packs ~1560 RPM, bomba ~3000), y sube al 100 % si se calientan.
+  Por defecto mantiene velocidades casi fijas (packs ~1200 RPM, ventilador de la líquida ~1620, bomba ~3460), y sube al 100 % si se calientan.
 - Editor de curvas (Ajustes de la extensión): arrastra los puntos y pulsa «Guardar».
 
 Todas las curvas (packs, ventilador de la líquida y bomba) siguen la temperatura de la CPU.

@@ -21,12 +21,12 @@ export const DEFAULTS = {
         aioFan: [[36, 50], [49, 70], [63, 100]],
         pump: [[40, 85], [54, 100]],
     },
-    // Imita lo medido en Ubuntu antes de instalar nada: packs ~1560 RPM, ventilador de
-    // la líquida ~1500, bomba ~3000. Casi planas, pero suben al 100 % si se calienta.
+    // Imita lo medido el 11-12-2026 con el PC en marcha: packs ~1200 RPM, ventilador
+    // de la líquida ~1620, bomba ~3460. Casi planas, pero suben al 100 % si se calienta.
     default: {
-        packs: [[40, 78], [80, 78], [88, 100]],
-        aioFan: [[40, 60], [74, 60], [85, 100]],
-        pump: [[40, 80], [74, 80], [85, 100]],
+        packs: [[40, 59], [80, 59], [88, 100]],
+        aioFan: [[40, 65], [74, 65], [85, 100]],
+        pump: [[40, 95], [74, 95], [85, 100]],
     },
 };
 
